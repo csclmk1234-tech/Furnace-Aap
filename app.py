@@ -202,4 +202,126 @@ with tab2:
     ts4, rs4 = c_m1.text_input("Reading Start Time (Reg)", "10:00 PM"), gn(c_m1.text_input("Starting kVAh Meter", "250513582"))
     te4, re4 = c_m2.text_input("Reading End Time (Reg)", "06:00 AM"), gn(c_m2.text_input("End kVAh Meter", "250534412"))
     act_diff = re4 - rs4
-                
+    st.markdown(f"**Total Units:** :blue[{act_diff:,}]")
+    user_verify = gn(st.text_input("📊 Cross Match Units Box", str(act_diff)))
+    ds, de = pt(ts4), pt(te4, pt(ts4), True)
+    def parse_tapping_list(tap_str, base_time):
+        slots = []
+        if not tap_str: return slots
+        for item in tap_str.split(","):
+            item = item.strip()
+            if not item: continue
+            if "-" in item:
+                a, z = item.split("-", 1)
+                slots.extend(get_slot_range(a.strip(), z.strip(), base_time))
+            else:
+                t_start = pt(item, base_time, True)
+                if t_start:
+                    slots.append((t_start, t_start + timedelta(minutes=8)))
+        return slots
+
+    def f_ui(label, key):
+        with st.container(border=True):
+            st.subheader(label)
+            nkw = st.number_input("Normal Load KW", 3000, 8000, 5600, key=f"reg_nk_{key}")
+            
+            is_sent = st.checkbox(f"🔥 {label} Sentring Heat?", key=f"reg_sent_{key}")
+            sent_mode, sent_f, sent_t = "Full Shift", "", ""
+            if is_sent:
+                sent_mode = st.radio("Sentring Mode", ["Full Shift", "Time Range"], horizontal=True, key=f"smode_{key}")
+                if sent_mode == "Time Range":
+                    sc1, sc2 = st.columns(2)
+                    sent_f = sc1.text_input("Sentring From", "", key=f"sf_{key}")
+                    sent_t = sc2.text_input("Sentring To", "", key=f"st_{key}")
+
+            tap_times = st.text_input("🚰 Tapping Start Times (e.g. 1:00am, 2:45am)", "", key=f"tptimes_{key}")
+            
+            is_off = st.checkbox(f"🔴 {label} was OFF?", key=f"reg_off_chk_{key}")
+            off_mode, off_f, off_t = "Time Range", "", ""
+            if is_off:
+                off_mode = st.radio("OFF Type", ["Time Range", "Regular / Full Shift OFF"], horizontal=True, key=f"omode_{key}")
+                if off_mode == "Time Range":
+                    oc1, oc2 = st.columns(2)
+                    off_f = oc1.text_input("OFF From", "", key=f"of_{key}")
+                    off_t = oc2.text_input("OFF To", "", key=f"ot_{key}")
+
+            st.write("🛑 **Problem Slots**")
+            p1t = st.selectbox("Slot 1 Problem", list(PROB_RULES.keys()), key=f"rpt1_{key}")
+            px1, px2, px3 = st.columns(3)
+            p1_f = px1.text_input("From 1", "", key=f"rpf1_{key}")
+            p1_to = px2.text_input("To 1", "", key=f"rpto1_{key}")
+            p1k = px3.number_input("KW", 0, 7500, 1200 if "GLD" in p1t else 0, key=f"rpk1_{key}")
+            
+            p2t = st.selectbox("Slot 2 Problem", list(PROB_RULES.keys()), key=f"rpt2_{key}")
+            px4, px5, px6 = st.columns(3)
+            p2_f = px4.text_input("From 2", "", key=f"rpf2_{key}")
+            p2_to = px5.text_input("To 2", "", key=f"rpto2_{key}")
+            p2k = px6.number_input("KW ", 0, 7500, 0, key=f"rpk2_{key}")
+            
+            return {
+                "nkw": nkw, "is_sent": is_sent, "sent_mode": sent_mode, "sent_f": sent_f, "sent_t": sent_t,
+                "tap_times": tap_times, "is_off": is_off, "off_mode": off_mode, "off_f": off_f, "off_t": off_t,
+                "probs": [(p1t, p1_f, p1_to, p1k), (p2t, p2_f, p2_to, p2k)]
+            }
+
+    if ds and de:
+        fa, fb = f_ui("Furnace A", "a"), f_ui("Furnace B", "b")
+        if st.button("🚀 GENERATE REGISTER", type="primary", use_container_width=True, disabled=(user_verify != act_diff)):
+            sl, cur = [], ds
+            while cur < de:
+                nx = min(cur + timedelta(minutes=15), de)
+                sl.append({"s": cur, "e": nx, "fa_kw": fa["nkw"], "fa_lab": "Normal", "fb_kw": fb["nkw"], "fb_lab": "Normal"})
+                cur = nx
+            for s in sl:
+                for f_data, side in [(fa, "a"), (fb, "b")]:
+                    if f_data["is_sent"]:
+                        s_ranges = get_slot_range(f_data["sent_f"], f_data["sent_t"], ds)
+                        if f_data["sent_mode"] == "Full Shift" or not s_ranges:
+                            if side == "a": s["fa_kw"], s["fa_lab"] = 2500, "Sentring"
+                            else: s["fb_kw"], s["fb_lab"] = 2500, "Sentring"
+                        else:
+                            for r_s, r_e in s_ranges:
+                                if s["s"] < r_e and s["e"] > r_s:
+                                    if side == "a": s["fa_kw"], s["fa_lab"] = 2500, "Sentring"
+                                    else: s["fb_kw"], s["fb_lab"] = 2500, "Sentring"
+                    for r_s, r_e in parse_tapping_list(f_data["tap_times"], ds):
+                        if s["s"] < r_e and s["e"] > r_s:
+                            tap_avg = int((f_data["nkw"] * 0.24) + random.randint(9, 15))
+                            if side == "a": s["fa_kw"], s["fa_lab"] = tap_avg, "Tapping"
+                            else: s["fb_kw"], s["fb_lab"] = tap_avg, "Tapping"
+                    for p_t, p_f, p_to, p_k in f_data["probs"]:
+                        for r_s, r_e in get_slot_range(p_f, p_to, ds):
+                            if s["s"] < r_e and s["e"] > r_s:
+                                if side == "a" and p_k <= s["fa_kw"]: s["fa_kw"], s["fa_lab"] = p_k, p_t
+                                if side == "b" and p_k <= s["fb_kw"]: s["fb_kw"], s["fb_lab"] = p_k, p_t
+                    if f_data["is_off"]:
+                        o_ranges = get_slot_range(f_data["off_f"], f_data["off_t"], ds)
+                        if f_data["off_mode"] == "Regular / Full Shift OFF" or not o_ranges:
+                            if side == "a": s["fa_kw"], s["fa_lab"] = 0, "OFF"
+                            else: s["fb_kw"], s["fb_lab"] = 0, "OFF"
+                        else:
+                            for r_s, r_e in o_ranges:
+                                if s["s"] < r_e and s["e"] > r_s:
+                                    if side == "a": s["fa_kw"], s["fa_lab"] = 0, "OFF"
+                                    else: s["fb_kw"], s["fb_lab"] = 0, "OFF"
+
+            wts = [(s["fa_kw"] + s["fb_kw"]) * random.uniform(0.94, 1.06) for s in sl]
+            if sum(wts) > 0:
+                units = [int(round((w / sum(wts)) * act_diff)) for w in wts]
+            else:
+                units = [0 for _ in sl]
+            for _ in range(8):
+                excess = sum([max(0, u - 3476) for u in units])
+                units = [min(u, 3476) for u in units]
+                if excess == 0: break
+                targets = [i for i, u in enumerate(units) if u < 3476]
+                if targets:
+                    for idx in targets: units[idx] += excess // len(targets)
+            if units: units[-1] += (act_diff - sum(units))
+
+            curr_r = rs4
+            rw = [{"Time": ds.strftime('%I:%M %p'), "A": "Start", "B": "Start", "kVAh": int(curr_r), "Unit": 0}]
+            for i, s in enumerate(sl):
+                curr_r += units[i]
+                rw.append({"Time": s["e"].strftime('%I:%M %p'), "A": s["fa_lab"], "B": s["fb_lab"], "kVAh": int(curr_r), "Unit": units[i]})
+            st.dataframe(pd.DataFrame(rw), use_container_width=True, hide_index=True)
