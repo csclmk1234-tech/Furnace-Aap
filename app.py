@@ -3,32 +3,32 @@ import random
 import pandas as pd
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="16T Furnace Master Pro", page_icon="⚡", layout="centered")
+st.set_page_config(page_title="16T Furnace Master Pro", page_icon="🔥", layout="centered")
 
 st.markdown("""
 <style>
-    .stApp { background-color: #F4F7FB !important; color: #1E293B !important; }
+    .stApp { background-color: #F8FAFC !important; color: #1E293B !important; }
     .stApp label, .stApp p, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: #1E293B; }
     .hero-card {
-        background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 60%, #0284C7 100%);
+        background: linear-gradient(135deg, #EA580C 0%, #F97316 60%, #FB923C 100%);
         border-radius: 16px; padding: 22px 24px; margin-bottom: 22px;
-        box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.35);
+        box-shadow: 0 10px 25px -5px rgba(234, 88, 12, 0.35);
     }
     .hero-card h1 { margin: 0 !important; font-size: 1.6rem !important; font-weight: 800 !important; color: #FFFFFF !important; }
-    .hero-card p { margin: 6px 0 0 0 !important; font-size: 0.9rem !important; color: #DBEAFE !important; }
+    .hero-card p { margin: 6px 0 0 0 !important; font-size: 0.9rem !important; color: #FFEDD5 !important; }
     .kpi-grid { display: flex; gap: 12px; margin: 14px 0 20px 0; }
     .kpi-box {
-        flex: 1; background: #FFFFFF; border: 1px solid #E2E8F0; border-top: 4px solid #2563EB;
+        flex: 1; background: #FFFFFF; border: 1px solid #E2E8F0; border-top: 4px solid #F97316;
         border-radius: 12px; padding: 14px 12px; text-align: center;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
     .kpi-box.teal { border-top-color: #0D9488; }
-    .kpi-box.indigo { border-top-color: #4F46E5; }
+    .kpi-box.amber { border-top-color: #D97706; }
     .kpi-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748B !important; }
     .kpi-num { font-size: 1.3rem; font-weight: 800; color: #0F172A !important; margin-top: 4px; }
     .stTabs [data-baseweb="tab-list"] { gap: 8px; background-color: #E2E8F0; padding: 5px; border-radius: 12px; }
     .stTabs [data-baseweb="tab"] { border-radius: 9px; padding: 10px 18px; font-weight: 600; color: #475569 !important; }
-    .stTabs [aria-selected="true"] { background-color: #FFFFFF !important; color: #1D4ED8 !important; }
+    .stTabs [aria-selected="true"] { background-color: #FFFFFF !important; color: #EA580C !important; }
     [data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF !important; border: 1px solid #E2E8F0 !important;
         border-radius: 14px !important; padding: 16px !important; margin-bottom: 12px;
@@ -37,8 +37,9 @@ st.markdown("""
         background-color: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1 !important; border-radius: 9px !important;
     }
     .stButton > button[kind="primary"] {
-        background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%) !important; color: #FFFFFF !important;
+        background: linear-gradient(90deg, #F97316 0%, #EA580C 100%) !important; color: #FFFFFF !important;
         border: none !important; border-radius: 11px !important; padding: 0.7rem 1.2rem !important; font-weight: 700 !important;
+        box-shadow: 0 6px 16px rgba(234, 88, 12, 0.3);
     }
     .stButton > button[kind="primary"] p { color: #FFFFFF !important; }
 </style>
@@ -46,7 +47,7 @@ st.markdown("""
 
 st.markdown("""
 <div class="hero-card">
-    <h1>⚡ 16T Furnace Master Pro</h1>
+    <h1>🔥 16T Furnace Master Pro</h1>
     <p>Smart 8-Factor Heat Report & 15-Minute Automated Energy Register</p>
 </div>
 """, unsafe_allow_html=True)
@@ -106,7 +107,7 @@ with tab1:
         <div class="kpi-grid">
             <div class="kpi-box"><div class="kpi-title">Total kWh</div><div class="kpi-num">{t_kwh:,}</div></div>
             <div class="kpi-box teal"><div class="kpi-title">Total kVAh</div><div class="kpi-num">{t_kvah:,}</div></div>
-            <div class="kpi-box indigo"><div class="kpi-title">Shift PF</div><div class="kpi-num">{overall_pf:.3f}</div></div>
+            <div class="kpi-box amber"><div class="kpi-title">Shift PF</div><div class="kpi-num">{overall_pf:.3f}</div></div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -181,11 +182,9 @@ with tab1:
                 w_sum = sum(scores)
                 lst = [int(round((s / w_sum) * steps)) for s in scores]
                 while sum(lst) < steps:
-                    min_idx = lst.index(min(lst))
-                    lst[min_idx] += 1
+                    lst[lst.index(min(lst))] += 1
                 while sum(lst) > steps:
-                    max_idx = lst.index(max(lst))
-                    lst[max_idx] -= 1
+                    lst[lst.index(max(lst))] -= 1
                 return lst
 
             kw_list = distribute(k_scores, t_kwh)
@@ -343,4 +342,3 @@ with tab2:
                     "Unit": units[i]
                 })
             st.dataframe(pd.DataFrame(rw), use_container_width=True, hide_index=True)
-        
