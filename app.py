@@ -152,7 +152,16 @@ def get_slot_range(f_str, t_str, base_time):
 def gn(v):
     d = "".join(c for c in str(v) if c.isdigit())
     return int(d) if d else 0
-
+def pro_clock_picker(label, default_h, default_m, default_ap, key_prefix):
+    st.markdown(f"<div style='font-size:0.82rem;font-weight:700;color:#475569;margin-bottom:2px;'>{label}</div>", unsafe_allow_html=True)
+    col_h, col_m, col_ap = st.columns([1, 1, 1.1])
+    hrs = [f"{h:02d}" for h in range(1, 13)]
+    mins = [f"{m:02d}" for m in range(0, 60)]
+    h_val = col_h.selectbox("Hr", hrs, index=hrs.index(default_h), key=f"{key_prefix}_h", label_visibility="collapsed")
+    m_val = col_m.selectbox("Min", mins, index=mins.index(default_m), key=f"{key_prefix}_m", label_visibility="collapsed")
+    ap_val = col_ap.selectbox("AM/PM", ["AM", "PM"], index=0 if default_ap == "AM" else 1, key=f"{key_prefix}_ap", label_visibility="collapsed")
+    return f"{h_val}:{m_val} {ap_val}"
+    
 tab1, tab2 = st.tabs(["🔥 8-Factor Heat Report", "📋 15-Min Register"])
 with tab1:
     with st.container(border=True):
