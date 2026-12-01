@@ -316,7 +316,7 @@ with tab1:
             st.success("✅ Report Generated Successfully!")
             st.dataframe(pd.DataFrame(rep_table), use_container_width=True, hide_index=True)
             st.code(copy_txt.strip(), language=None)
-                with tab2:
+with tab2:
     with st.container(border=True):
         st.markdown("#### 📋 15-Min Register Meter Setup")
         c_m1, c_m2 = st.columns(2)
