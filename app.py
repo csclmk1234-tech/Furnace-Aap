@@ -190,7 +190,7 @@ with tab1:
                 h_col1.markdown(f"#### 🚩 Heat #{i}")
                 is_sentring = h_col2.checkbox("🔥 Sentring Heat", key=f"chk_sent_{i}")
 
-                                c1, c2, c3 = st.columns(3)
+                c1, c2, c3 = st.columns(3)
                 t_on_val = c1.time_input("🕒 ON Time", value=datetime.strptime("08:00", "%H:%M").time(), step=60, key=f"hon_{i}")
                 t_tp_val = c2.time_input("🕒 TAP Time", value=datetime.strptime("10:00", "%H:%M").time(), step=60, key=f"tp_t_{i}")
                 ton = c3.number_input("⚖️ Melt Tons", 0.0, 25.0, 16.0, key=f"htn_{i}")
