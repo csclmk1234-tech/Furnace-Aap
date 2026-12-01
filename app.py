@@ -190,16 +190,29 @@ with tab1:
                 h_col1.markdown(f"#### 🚩 Heat #{i}")
                 is_sentring = h_col2.checkbox("🔥 Sentring Heat", key=f"chk_sent_{i}")
 
-                c1, c2, c3 = st.columns(3)
-                on_t = c1.text_input("ON Time", "08:00 AM", key=f"hon_{i}")
-                tp_t = c2.text_input("TAP Time", "10:00 AM", key=f"tp_t_{i}")
-                ton = c3.number_input("Melt Tons", 0.0, 25.0, 16.0, key=f"htn_{i}")
+                                c1, c2, c3 = st.columns(3)
+                t_on_val = c1.time_input("🕒 ON Time", value=datetime.strptime("08:00", "%H:%M").time(), step=60, key=f"hon_{i}")
+                t_tp_val = c2.time_input("🕒 TAP Time", value=datetime.strptime("10:00", "%H:%M").time(), step=60, key=f"tp_t_{i}")
+                ton = c3.number_input("⚖️ Melt Tons", 0.0, 25.0, 16.0, key=f"htn_{i}")
 
-                don = pt(on_t, bt)
-                dtp = pt(tp_t, don, True)
-                dm = int((dtp - don).total_seconds() / 60) if (don and dtp) else 120
-                if dtp:
-                    bt = dtp
+                on_t = t_on_val.strftime("%I:%M %p")
+                tp_t = t_tp_val.strftime("%I:%M %p")
+                don = datetime.combine(bt.date(), t_on_val)
+                if don < bt and i > 1:
+                    don += timedelta(days=1)
+                dtp = datetime.combine(don.date(), t_tp_val)
+                if dtp < don:
+                    dtp += timedelta(days=1)
+                dm = int((dtp - don).total_seconds() / 60)
+                bt = dtp
+                tot_h, tot_m = divmod(max(0, dm), 60)
+                st.markdown(
+                    f'<div style="background:#FFF7ED;border-left:4px solid #F97316;padding:8px 12px;'
+                    f'border-radius:8px;margin:6px 0;font-size:0.88rem;color:#9A3412;font-weight:700;">'
+                    f'⏱️ Total Heat Time: {tot_h}h {tot_m:02d}m ({dm} mins)</div>',
+                    unsafe_allow_html=True
+                )
+                
                 tot_h, tot_m = divmod(max(0, dm), 60)
                 st.caption(f"⏱️ **Total Heat Time:** {tot_h}h {tot_m:02d}m ({max(0, dm)} min)")
                 
