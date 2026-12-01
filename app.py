@@ -1,16 +1,16 @@
 import streamlit as st
 import random
+import itertools
 import pandas as pd
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="16T Furnace Master Pro V55", page_icon="⚡", layout="centered")
+st.set_page_config(page_title="16T Furnace Master Pro V56", page_icon="⚡", layout="centered")
 
 # ==========================================
 # MODERN LIGHT PRO DASHBOARD CSS
 # ==========================================
 st.markdown("""
 <style>
-    /* Clean Soft Light Background & Force Readable Text */
     .stApp {
         background-color: #F4F7FB !important;
         color: #1E293B !important;
@@ -18,8 +18,6 @@ st.markdown("""
     .stApp label, .stApp p, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
         color: #1E293B;
     }
-    
-    /* Modern Top Header Card */
     .hero-card {
         background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 60%, #0284C7 100%);
         border-radius: 16px;
@@ -40,8 +38,6 @@ st.markdown("""
         color: #DBEAFE !important;
         font-weight: 400 !important;
     }
-
-    /* Clean White KPI Metric Cards */
     .kpi-grid {
         display: flex;
         gap: 12px;
@@ -76,8 +72,6 @@ st.markdown("""
         color: #0F172A !important;
         margin-top: 4px;
     }
-
-    /* Modern Pill Tabs */
     .stTabs [data-baseweb="tab-list"] {
         gap: 8px;
         background-color: #E2E8F0;
@@ -96,8 +90,6 @@ st.markdown("""
         color: #1D4ED8 !important;
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
     }
-
-    /* Elevated White Section Cards */
     [data-testid="stVerticalBlockBorderWrapper"] {
         background-color: #FFFFFF !important;
         border: 1px solid #E2E8F0 !important;
@@ -106,20 +98,12 @@ st.markdown("""
         box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
         margin-bottom: 12px;
     }
-
-    /* Crisp Input Fields */
     .stTextInput input, .stNumberInput input, .stSelectbox div[data-baseweb="select"] {
         background-color: #F8FAFC !important;
         color: #0F172A !important;
         border: 1px solid #CBD5E1 !important;
         border-radius: 9px !important;
     }
-    .stTextInput input:focus, .stNumberInput input:focus {
-        border-color: #2563EB !important;
-        background-color: #FFFFFF !important;
-    }
-
-    /* Primary Gradient Action Button */
     .stButton > button[kind="primary"] {
         background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%) !important;
         color: #FFFFFF !important;
@@ -128,16 +112,10 @@ st.markdown("""
         padding: 0.7rem 1.2rem !important;
         font-weight: 700 !important;
         font-size: 0.95rem !important;
-        letter-spacing: 0.4px;
         box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
-        transition: all 0.2s ease;
     }
     .stButton > button[kind="primary"] p {
         color: #FFFFFF !important;
-    }
-    .stButton > button[kind="primary"]:hover {
-        transform: translateY(-1px);
-        box-shadow: 0 8px 20px rgba(37, 99, 235, 0.4);
     }
 </style>
 """, unsafe_allow_html=True)
@@ -159,7 +137,8 @@ def pt(s, b=None, next_day_check=False):
     raw = str(s).strip().lower().replace(".", ":").replace(" ", "")
     has_ampm = ("am" in raw) or ("pm" in raw)
     raw = raw.replace("am", " am").replace("pm", " pm")
-    for f in ["%I:%M %p", "%I:%M%p", "%H:%M", "%I %p", "%I%p", "%I:%M", "%H"]:
+    formats = ("%I:%M %p", "%I:%M%p", "%H:%M", "%I %p", "%I%p", "%I:%M", "%H")
+    for f in formats:
         try:
             d = datetime.strptime(raw.strip(), f)
             bd = b if b else datetime.now()
@@ -169,7 +148,8 @@ def pt(s, b=None, next_day_check=False):
                 if d_pm >= b: d = d_pm
             if next_day_check and b and d < b: d += timedelta(days=1)
             return d
-        except: pass
+        except:
+            pass
     return None
 
 def get_slot_range(f_str, t_str, base_time):
@@ -265,4 +245,16 @@ with tab1:
         if st.button("🚀 GENERATE 8-FACTOR REPORT", type="primary", use_container_width=True):
             k_scores, kv_scores = [], []
             base_pf = min(0.990, max(0.850, overall_pf)) if overall_pf > 0 else 0.985
-
+            
+            for idx, h in enumerate(hl):
+                ton_w = max(float(h["ton"]), 0.1)
+                k_scores.append(ton_w)
+                
+                if h["sentring"]:
+                    pf_factor = 0.860 + random.uniform(-0.015, 0.015)
+                else:
+                    dur_adj = (120 - h["dm"]) * 0.00018
+                    rand_var = random.uniform(-0.012, 0.010) + ((idx % 3 - 1) * 0.003)
+                    pf_factor = base_pf + dur_adj + rand_var
+                    if h["off_m"] > 0: pf_factor -= min(0.035, h["off_m"] * 0.0008)
+                        
