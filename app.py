@@ -1,122 +1,46 @@
 import streamlit as st
 import random
-import itertools
 import pandas as pd
 from datetime import datetime, timedelta
 
-st.set_page_config(page_title="16T Furnace Master Pro V56", page_icon="⚡", layout="centered")
+st.set_page_config(page_title="16T Furnace Master Pro", page_icon="⚡", layout="centered")
 
-# ==========================================
-# MODERN LIGHT PRO DASHBOARD CSS
-# ==========================================
 st.markdown("""
 <style>
-    .stApp {
-        background-color: #F4F7FB !important;
-        color: #1E293B !important;
-    }
-    .stApp label, .stApp p, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stApp h4 {
-        color: #1E293B;
-    }
+    .stApp { background-color: #F4F7FB !important; color: #1E293B !important; }
+    .stApp label, .stApp p, .stApp span, .stApp h1, .stApp h2, .stApp h3, .stApp h4 { color: #1E293B; }
     .hero-card {
         background: linear-gradient(135deg, #1D4ED8 0%, #2563EB 60%, #0284C7 100%);
-        border-radius: 16px;
-        padding: 22px 24px;
-        margin-bottom: 22px;
+        border-radius: 16px; padding: 22px 24px; margin-bottom: 22px;
         box-shadow: 0 10px 25px -5px rgba(37, 99, 235, 0.35);
     }
-    .hero-card h1 {
-        margin: 0 !important;
-        font-size: 1.6rem !important;
-        font-weight: 800 !important;
-        color: #FFFFFF !important;
-        letter-spacing: -0.3px;
-    }
-    .hero-card p {
-        margin: 6px 0 0 0 !important;
-        font-size: 0.9rem !important;
-        color: #DBEAFE !important;
-        font-weight: 400 !important;
-    }
-    .kpi-grid {
-        display: flex;
-        gap: 12px;
-        margin: 14px 0 20px 0;
-    }
+    .hero-card h1 { margin: 0 !important; font-size: 1.6rem !important; font-weight: 800 !important; color: #FFFFFF !important; }
+    .hero-card p { margin: 6px 0 0 0 !important; font-size: 0.9rem !important; color: #DBEAFE !important; }
+    .kpi-grid { display: flex; gap: 12px; margin: 14px 0 20px 0; }
     .kpi-box {
-        flex: 1;
-        background: #FFFFFF;
-        border: 1px solid #E2E8F0;
-        border-top: 4px solid #2563EB;
-        border-radius: 12px;
-        padding: 14px 12px;
-        text-align: center;
+        flex: 1; background: #FFFFFF; border: 1px solid #E2E8F0; border-top: 4px solid #2563EB;
+        border-radius: 12px; padding: 14px 12px; text-align: center;
         box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
     }
-    .kpi-box.teal {
-        border-top-color: #0D9488;
-    }
-    .kpi-box.indigo {
-        border-top-color: #4F46E5;
-    }
-    .kpi-title {
-        font-size: 0.72rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        color: #64748B !important;
-        letter-spacing: 0.7px;
-    }
-    .kpi-num {
-        font-size: 1.3rem;
-        font-weight: 800;
-        color: #0F172A !important;
-        margin-top: 4px;
-    }
-    .stTabs [data-baseweb="tab-list"] {
-        gap: 8px;
-        background-color: #E2E8F0;
-        padding: 5px;
-        border-radius: 12px;
-    }
-    .stTabs [data-baseweb="tab"] {
-        border-radius: 9px;
-        padding: 10px 18px;
-        font-weight: 600;
-        color: #475569 !important;
-        background-color: transparent;
-    }
-    .stTabs [aria-selected="true"] {
-        background-color: #FFFFFF !important;
-        color: #1D4ED8 !important;
-        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.08);
-    }
+    .kpi-box.teal { border-top-color: #0D9488; }
+    .kpi-box.indigo { border-top-color: #4F46E5; }
+    .kpi-title { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #64748B !important; }
+    .kpi-num { font-size: 1.3rem; font-weight: 800; color: #0F172A !important; margin-top: 4px; }
+    .stTabs [data-baseweb="tab-list"] { gap: 8px; background-color: #E2E8F0; padding: 5px; border-radius: 12px; }
+    .stTabs [data-baseweb="tab"] { border-radius: 9px; padding: 10px 18px; font-weight: 600; color: #475569 !important; }
+    .stTabs [aria-selected="true"] { background-color: #FFFFFF !important; color: #1D4ED8 !important; }
     [data-testid="stVerticalBlockBorderWrapper"] {
-        background-color: #FFFFFF !important;
-        border: 1px solid #E2E8F0 !important;
-        border-radius: 14px !important;
-        padding: 16px !important;
-        box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
-        margin-bottom: 12px;
+        background-color: #FFFFFF !important; border: 1px solid #E2E8F0 !important;
+        border-radius: 14px !important; padding: 16px !important; margin-bottom: 12px;
     }
     .stTextInput input, .stNumberInput input, .stSelectbox div[data-baseweb="select"] {
-        background-color: #F8FAFC !important;
-        color: #0F172A !important;
-        border: 1px solid #CBD5E1 !important;
-        border-radius: 9px !important;
+        background-color: #F8FAFC !important; color: #0F172A !important; border: 1px solid #CBD5E1 !important; border-radius: 9px !important;
     }
     .stButton > button[kind="primary"] {
-        background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%) !important;
-        color: #FFFFFF !important;
-        border: none !important;
-        border-radius: 11px !important;
-        padding: 0.7rem 1.2rem !important;
-        font-weight: 700 !important;
-        font-size: 0.95rem !important;
-        box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
+        background: linear-gradient(90deg, #2563EB 0%, #1D4ED8 100%) !important; color: #FFFFFF !important;
+        border: none !important; border-radius: 11px !important; padding: 0.7rem 1.2rem !important; font-weight: 700 !important;
     }
-    .stButton > button[kind="primary"] p {
-        color: #FFFFFF !important;
-    }
+    .stButton > button[kind="primary"] p { color: #FFFFFF !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -137,7 +61,7 @@ def pt(s, b=None, next_day_check=False):
     raw = str(s).strip().lower().replace(".", ":").replace(" ", "")
     has_ampm = ("am" in raw) or ("pm" in raw)
     raw = raw.replace("am", " am").replace("pm", " pm")
-    formats = ("%I:%M %p", "%I:%M%p", "%H:%M", "%I %p", "%I%p", "%I:%M", "%H")
+    formats = ["%I:%M %p", "%I:%M%p", "%H:%M", "%I %p", "%I%p", "%I:%M", "%H"]
     for f in formats:
         try:
             d = datetime.strptime(raw.strip(), f)
@@ -180,18 +104,9 @@ with tab1:
         overall_pf = round(t_kwh / t_kvah, 3) if t_kvah > 0 else 0
         st.markdown(f"""
         <div class="kpi-grid">
-            <div class="kpi-box">
-                <div class="kpi-title">Total kWh</div>
-                <div class="kpi-num">{t_kwh:,}</div>
-            </div>
-            <div class="kpi-box teal">
-                <div class="kpi-title">Total kVAh</div>
-                <div class="kpi-num">{t_kvah:,}</div>
-            </div>
-            <div class="kpi-box indigo">
-                <div class="kpi-title">Shift PF</div>
-                <div class="kpi-num">{overall_pf:.3f}</div>
-            </div>
+            <div class="kpi-box"><div class="kpi-title">Total kWh</div><div class="kpi-num">{t_kwh:,}</div></div>
+            <div class="kpi-box teal"><div class="kpi-title">Total kVAh</div><div class="kpi-num">{t_kvah:,}</div></div>
+            <div class="kpi-box indigo"><div class="kpi-title">Shift PF</div><div class="kpi-num">{overall_pf:.3f}</div></div>
         </div>
         """, unsafe_allow_html=True)
 
@@ -249,7 +164,6 @@ with tab1:
             for idx, h in enumerate(hl):
                 ton_w = max(float(h["ton"]), 0.1)
                 k_scores.append(ton_w)
-                
                 if h["sentring"]:
                     pf_factor = 0.860 + random.uniform(-0.015, 0.015)
                 else:
@@ -257,4 +171,176 @@ with tab1:
                     rand_var = random.uniform(-0.012, 0.010) + ((idx % 3 - 1) * 0.003)
                     pf_factor = base_pf + dur_adj + rand_var
                     if h["off_m"] > 0: pf_factor -= min(0.035, h["off_m"] * 0.0008)
-                        
+                    if h["p1_m"] > 0: pf_factor -= min(0.04, (h["p1_m"] / max(1, h["dm"])) * (1 - h["p1_k"] / 5600) * 0.08)
+                    if h["p2_m"] > 0: pf_factor -= min(0.04, (h["p2_m"] / max(1, h["dm"])) * (1 - h["p2_k"] / 5600) * 0.08)
+                pf_factor = min(0.995, max(0.810, pf_factor))
+                kv_scores.append(ton_w / pf_factor)
+            
+            def distribute(scores, total_val):
+                steps = total_val // 8
+                w_sum = sum(scores)
+                lst = [int(round((s / w_sum) * steps)) for s in scores]
+                while sum(lst) < steps:
+                    min_idx = lst.index(min(lst))
+                    lst[min_idx] += 1
+                while sum(lst) > steps:
+                    max_idx = lst.index(max(lst))
+                    lst[max_idx] -= 1
+                return lst
+
+            kw_list = distribute(k_scores, t_kwh)
+            kv_list = distribute(kv_scores, t_kvah)
+
+            for _ in range(60):
+                changed = False
+                for i in range(len(hl)):
+                    # ==========================================
+# TAB 2: 15-MIN REGISTER
+# ==========================================
+with tab2:
+    with st.container(border=True):
+        st.markdown("#### 📋 15-Min Register Meter Setup")
+        c_m1, c_m2 = st.columns(2)
+        ts4 = c_m1.text_input("Reading Start Time (Reg)", "10:00 PM")
+        rs4 = gn(c_m1.text_input("Starting kVAh Meter", "250513582"))
+        te4 = c_m2.text_input("Reading End Time (Reg)", "06:00 AM")
+        re4 = gn(c_m2.text_input("End kVAh Meter", "250534412"))
+        
+        act_diff = re4 - rs4
+        st.markdown(f"""
+        <div class="kpi-box teal" style="margin: 12px 0;">
+            <div class="kpi-title">Total Register Units</div>
+            <div class="kpi-num">{act_diff:,}</div>
+        </div>
+        """, unsafe_allow_html=True)
+        user_verify = gn(st.text_input("📊 Cross Match Units Box", str(act_diff)))
+
+    ds = pt(ts4)
+    de = pt(te4, ds, True)
+
+    def parse_tapping_list(tap_str, base_time):
+        slots = []
+        if not tap_str: return slots
+        for item in tap_str.split(","):
+            item = item.strip()
+            if not item: continue
+            if "-" in item:
+                a, z = item.split("-", 1)
+                slots.extend(get_slot_range(a.strip(), z.strip(), base_time))
+            else:
+                t_start = pt(item, base_time, True)
+                if t_start: slots.append((t_start, t_start + timedelta(minutes=8)))
+        return slots
+
+    def f_ui(label, key):
+        with st.container(border=True):
+            st.markdown(f"#### ⚡ {label}")
+            nkw = st.number_input("Normal Load KW", 3000, 8000, 5600, key=f"reg_nk_{key}")
+            is_sent = st.checkbox(f"🔥 {label} Sentring Heat?", key=f"reg_sent_{key}")
+            sent_mode, sent_f, sent_t = "Full Shift", "", ""
+            if is_sent:
+                sent_mode = st.radio("Sentring Mode", ["Full Shift", "Time Range"], horizontal=True, key=f"smode_{key}")
+                if sent_mode == "Time Range":
+                    sc1, sc2 = st.columns(2)
+                    sent_f = sc1.text_input("Sentring From", "", key=f"sf_{key}")
+                    sent_t = sc2.text_input("Sentring To", "", key=f"st_{key}")
+
+            tap_times = st.text_input("🚰 Tapping Start Times (e.g. 1:00am, 2:45am)", "", key=f"tptimes_{key}")
+            is_off = st.checkbox(f"🔴 {label} was OFF?", key=f"reg_off_chk_{key}")
+            off_mode, off_f, off_t = "Time Range", "", ""
+            if is_off:
+                off_mode = st.radio("OFF Type", ["Time Range", "Regular / Full Shift OFF"], horizontal=True, key=f"omode_{key}")
+                if off_mode == "Time Range":
+                    oc1, oc2 = st.columns(2)
+                    off_f = oc1.text_input("OFF From", "", key=f"of_{key}")
+                    off_t = oc2.text_input("OFF To", "", key=f"ot_{key}")
+
+            with st.expander(f"🛑 Problem Slots ({label})"):
+                p1t = st.selectbox("Slot 1 Problem", list(PROB_RULES.keys()), key=f"rpt1_{key}")
+                px1, px2, px3 = st.columns(3)
+                p1_f = px1.text_input("From 1", "", key=f"rpf1_{key}")
+                p1_to = px2.text_input("To 1", "", key=f"rpto1_{key}")
+                p1k = px3.number_input("KW", 0, 7500, 1200 if "GLD" in p1t else 0, key=f"rpk1_{key}")
+                
+                p2t = st.selectbox("Slot 2 Problem", list(PROB_RULES.keys()), key=f"rpt2_{key}")
+                px4, px5, px6 = st.columns(3)
+                p2_f = px4.text_input("From 2", "", key=f"rpf2_{key}")
+                p2_to = px5.text_input("To 2", "", key=f"rpto2_{key}")
+                p2k = px6.number_input("KW ", 0, 7500, 0, key=f"rpk2_{key}")
+            
+            return {
+                "nkw": nkw, "is_sent": is_sent, "sent_mode": sent_mode, "sent_f": sent_f, "sent_t": sent_t,
+                "tap_times": tap_times, "is_off": is_off, "off_mode": off_mode, "off_f": off_f, "off_t": off_t,
+                "probs": [(p1t, p1_f, p1_to, p1k), (p2t, p2_f, p2_to, p2k)]
+            }
+
+    if ds and de:
+        fa = f_ui("Furnace A", "a")
+        fb = f_ui("Furnace B", "b")
+        if st.button("🚀 GENERATE REGISTER", type="primary", use_container_width=True, disabled=(user_verify != act_diff)):
+            sl, cur = [], ds
+            while cur < de:
+                nx = min(cur + timedelta(minutes=15), de)
+                sl.append({"s": cur, "e": nx, "fa_kw": fa["nkw"], "fa_lab": "Normal", "fb_kw": fb["nkw"], "fb_lab": "Normal"})
+                cur = nx
+            
+            for s in sl:
+                for f_data, side in [(fa, "a"), (fb, "b")]:
+                    kw_k, lab_k = f"f{side}_kw", f"f{side}_lab"
+                    if f_data["is_sent"]:
+                        s_ranges = get_slot_range(f_data["sent_f"], f_data["sent_t"], ds)
+                        if f_data["sent_mode"] == "Full Shift" or not s_ranges:
+                            s[kw_k], s[lab_k] = 2500, "Sentring"
+                        else:
+                            for r_s, r_e in s_ranges:
+                                if s["s"] < r_e and s["e"] > r_s:
+                                    s[kw_k], s[lab_k] = 2500, "Sentring"
+                    for r_s, r_e in parse_tapping_list(f_data["tap_times"], ds):
+                        if s["s"] < r_e and s["e"] > r_s:
+                            s[kw_k], s[lab_k] = int((f_data["nkw"] * 0.24) + random.randint(9, 15)), "Tapping"
+                    for p_t, p_f, p_to, p_k in f_data["probs"]:
+                        for r_s, r_e in get_slot_range(p_f, p_to, ds):
+                            if s["s"] < r_e and s["e"] > r_s:
+                                if p_k <= s[kw_k]:
+                                    s[kw_k], s[lab_k] = p_k, p_t
+                    if f_data["is_off"]:
+                        o_ranges = get_slot_range(f_data["off_f"], f_data["off_t"], ds)
+                        if f_data["off_mode"] == "Regular / Full Shift OFF" or not o_ranges:
+                            s[kw_k], s[lab_k] = 0, "OFF"
+                        else:
+                            for r_s, r_e in o_ranges:
+                                if s["s"] < r_e and s["e"] > r_s:
+                                    s[kw_k], s[lab_k] = 0, "OFF"
+
+            wts = [(s["fa_kw"] + s["fb_kw"]) * random.uniform(0.94, 1.06) for s in sl]
+            total_w = sum(wts)
+            if total_w > 0:
+                units = [int(round((w / total_w) * act_diff)) for w in wts]
+            else:
+                units = [0 for _ in sl]
+                
+            for _ in range(8):
+                excess = sum(max(0, u - 3476) for u in units)
+                units = [min(u, 3476) for u in units]
+                if excess == 0: break
+                targets = [i for i, u in enumerate(units) if u < 3476]
+                if targets:
+                    for idx in targets:
+                        units[idx] += excess // len(targets)
+            if units:
+                last_idx = len(units) - 1
+                units[last_idx] += (act_diff - sum(units))
+
+            curr_r = rs4
+            rw = [{"Time": ds.strftime('%I:%M %p'), "A": "Start", "B": "Start", "kVAh": int(curr_r), "Unit": 0}]
+            for i, s in enumerate(sl):
+                curr_r += units[i]
+                rw.append({
+                    "Time": s["e"].strftime('%I:%M %p'),
+                    "A": s["fa_lab"],
+                    "B": s["fb_lab"],
+                    "kVAh": int(curr_r),
+                    "Unit": units[i]
+                })
+            st.dataframe(pd.DataFrame(rw), use_container_width=True, hide_index=True)
+        
