@@ -200,7 +200,9 @@ with tab1:
                 dm = int((dtp - don).total_seconds() / 60) if (don and dtp) else 120
                 if dtp:
                     bt = dtp
-
+                tot_h, tot_m = divmod(max(0, dm), 60)
+                st.caption(f"⏱️ **Total Heat Time:** {tot_h}h {tot_m:02d}m ({max(0, dm)} min)")
+                
                 is_off = st.checkbox(f"🔴 Furnace was OFF during Heat #{i}", key=f"chk_off_{i}")
                 off_m = 0
                 if is_off:
